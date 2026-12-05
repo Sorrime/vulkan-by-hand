@@ -9,6 +9,7 @@ import org.graalvm.nativeimage.c.type.CTypeConversion
  * [CTypeConversion.toCString] 会把字符串 pin 住并返回一个 holder，
  * holder 关闭前 [ptr] 才有效。不要存 [ptr] 到 holder 之外的地方。
  */
+
 class CString private constructor(
     private val holder: CTypeConversion.CCharPointerHolder,
 ) : AutoCloseable {

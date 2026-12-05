@@ -132,9 +132,10 @@ README.md                      快速开始和当前状态
   `read()`。（25.0.2 实测）
 - GraalVM 25.0.x 的 `Pointer.readWord()` 会触发 build-time NPE；
   用 `WordPointer.read()`。
-- `Word` 类型不能跨 lambda 边界；Kotlin 的 `use {}` 会把 Word 装箱进
-  `Ref.ObjectRef`，报 "Expected Object but got Word"。用 try/finally 显式
-  close，不要用 lambda 包。（25.0.2 实测）
+- `use {}` 可以用（它是 inline 函数，lambda 参数是 `Vulkan`/`CString` 这类
+  普通对象，不会把 Word 装箱）。真正会炸的是 Word 以 Object 身份流动：
+  `as` 强转、`null` 字面量、Kotlin Intrinsics 空断言、放进集合或被非内联
+  lambda 捕获，都会报 "Expected Object but got Word"。（25.0.2 实测）
 - `NO_TRANSITION` 只用于纯 native、不会回调 Java 的 Vulkan 入口；
   debug messenger 等回调不要用。
 - validation layer 可能没装；先用系统包，实在没有再走 Steam 层 + 私有

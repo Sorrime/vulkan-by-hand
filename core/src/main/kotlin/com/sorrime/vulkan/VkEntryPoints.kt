@@ -1,5 +1,8 @@
 package com.sorrime.vulkan
 
+import com.sorrime.vulkan.structs.VkExtensionProperties
+import com.sorrime.vulkan.structs.VkInstanceCreateInfo
+import com.sorrime.vulkan.structs.VkLayerProperties
 import org.graalvm.nativeimage.c.CContext
 import org.graalvm.nativeimage.c.function.CFunction
 import org.graalvm.nativeimage.c.function.CFunctionPointer
@@ -10,31 +13,31 @@ import org.graalvm.nativeimage.c.type.WordPointer
 import org.graalvm.word.Pointer
 
 /** VkResult vkCreateInstance(const VkInstanceCreateInfo*, const VkAllocationCallbacks*, VkInstance*) */
-interface PFN_vkCreateInstance : CFunctionPointer {
+interface vkCreateInstance : CFunctionPointer {
     @InvokeCFunctionPointer
     fun invoke(createInfo: VkInstanceCreateInfo?, allocator: Pointer?, instance: WordPointer?): Int
 }
 
 /** void vkDestroyInstance(VkInstance, const VkAllocationCallbacks*) */
-interface PFN_vkDestroyInstance : CFunctionPointer {
+interface vkDestroyInstance : CFunctionPointer {
     @InvokeCFunctionPointer
     fun invoke(instance: Pointer?, allocator: Pointer?)
 }
 
 /** VkResult vkEnumerateInstanceExtensionProperties(const char*, uint32_t*, VkExtensionProperties*) */
-interface PFN_vkEnumerateInstanceExtensionProperties : CFunctionPointer {
+interface vkEnumerateInstanceExtensionProperties : CFunctionPointer {
     @InvokeCFunctionPointer
     fun invoke(layerName: CCharPointer?, count: CIntPointer?, properties: VkExtensionProperties?): Int
 }
 
 /** VkResult vkEnumerateInstanceLayerProperties(uint32_t*, VkLayerProperties*) */
-interface PFN_vkEnumerateInstanceLayerProperties : CFunctionPointer {
+interface vkEnumerateInstanceLayerProperties : CFunctionPointer {
     @InvokeCFunctionPointer
     fun invoke(count: CIntPointer?, properties: VkLayerProperties?): Int
 }
 
 /** VkResult vkEnumerateInstanceVersion(uint32_t*) */
-interface PFN_vkEnumerateInstanceVersion : CFunctionPointer {
+interface vkEnumerateInstanceVersion : CFunctionPointer {
     @InvokeCFunctionPointer
     fun invoke(version: CIntPointer?): Int
 }
@@ -54,21 +57,21 @@ object VkEntryPoints {
 
     @JvmStatic
     @CFunction("dlsym")
-    external fun createInstance(library: Pointer, name: CCharPointer?): PFN_vkCreateInstance
+    external fun createInstance(library: Pointer, name: CCharPointer?): vkCreateInstance
 
     @JvmStatic
     @CFunction("dlsym")
-    external fun destroyInstance(library: Pointer, name: CCharPointer?): PFN_vkDestroyInstance
+    external fun destroyInstance(library: Pointer, name: CCharPointer?): vkDestroyInstance
 
     @JvmStatic
     @CFunction("dlsym")
-    external fun enumerateInstanceExtensionProperties(library: Pointer, name: CCharPointer?): PFN_vkEnumerateInstanceExtensionProperties
+    external fun enumerateInstanceExtensionProperties(library: Pointer, name: CCharPointer?): vkEnumerateInstanceExtensionProperties
 
     @JvmStatic
     @CFunction("dlsym")
-    external fun enumerateInstanceLayerProperties(library: Pointer, name: CCharPointer?): PFN_vkEnumerateInstanceLayerProperties
+    external fun enumerateInstanceLayerProperties(library: Pointer, name: CCharPointer?): vkEnumerateInstanceLayerProperties
 
     @JvmStatic
     @CFunction("dlsym")
-    external fun enumerateInstanceVersion(library: Pointer, name: CCharPointer?): PFN_vkEnumerateInstanceVersion
+    external fun enumerateInstanceVersion(library: Pointer, name: CCharPointer?): vkEnumerateInstanceVersion
 }

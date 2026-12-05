@@ -1,5 +1,6 @@
-package com.sorrime.vulkan
+package com.sorrime.vulkan.structs
 
+import com.sorrime.vulkan.VkDirectives
 import org.graalvm.nativeimage.c.CContext
 import org.graalvm.nativeimage.c.struct.CField
 import org.graalvm.nativeimage.c.struct.CFieldAddress
@@ -8,8 +9,8 @@ import org.graalvm.nativeimage.c.type.CCharPointer
 import org.graalvm.word.PointerBase
 
 /** VkExtensionProperties：extensionName 是 char[256]，用 @CFieldAddress 取首地址。 */
-@CStruct("VkExtensionProperties")
 @CContext(VkDirectives::class)
+@CStruct("VkExtensionProperties")
 interface VkExtensionProperties : PointerBase {
 
     @CFieldAddress("extensionName")

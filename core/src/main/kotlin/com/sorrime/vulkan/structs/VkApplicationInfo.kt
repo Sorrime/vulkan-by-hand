@@ -1,5 +1,6 @@
-package com.sorrime.vulkan
+package com.sorrime.vulkan.structs
 
+import com.sorrime.vulkan.VkDirectives
 import org.graalvm.nativeimage.c.CContext
 import org.graalvm.nativeimage.c.struct.CField
 import org.graalvm.nativeimage.c.struct.CStruct
@@ -14,8 +15,9 @@ import org.graalvm.word.PointerBase
  * Word 类型（指针）的 setter 参数写成可空，否则 Kotlin 会插入
  * checkNotNullExpressionValue(Object, ...)，把 Word 当 Object 传，native-image 直接报错。
  */
-@CStruct("VkApplicationInfo")
+
 @CContext(VkDirectives::class)
+@CStruct("VkApplicationInfo")
 interface VkApplicationInfo : PointerBase {
 
     @CField("sType")

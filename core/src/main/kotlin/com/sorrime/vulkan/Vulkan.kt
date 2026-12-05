@@ -1,9 +1,13 @@
 package com.sorrime.vulkan
 
-import com.sorrime.vulkan.ptr.NativeScope
-import com.sorrime.vulkan.ptr.callocArray
-import com.sorrime.vulkan.ptr.callocStruct
-import com.sorrime.vulkan.ptr.nullWord
+import com.sorrime.vulkan.structs.VkApplicationInfo
+import com.sorrime.vulkan.structs.VkExtensionProperties
+import com.sorrime.vulkan.structs.VkInstanceCreateInfo
+import com.sorrime.vulkan.structs.VkLayerProperties
+import com.sorrime.vulkan.ptr.NativeArena
+import com.sorrime.vulkan.ptr.utils.callocArray
+import com.sorrime.vulkan.ptr.utils.callocStruct
+import com.sorrime.vulkan.ptr.utils.C_NULL
 import org.graalvm.nativeimage.c.type.CCharPointer
 import org.graalvm.nativeimage.c.type.CIntPointer
 import org.graalvm.nativeimage.c.type.CTypeConversion
@@ -18,25 +22,26 @@ import org.graalvm.word.Pointer
  */
 class Vulkan internal constructor(
     private val instance: Pointer,
-    private val api: InstanceApi,
-    val loaderVersion: Int,
+    private val library: VulkanLibrary,
     val validationEnabled: Boolean,
 ) : AutoCloseable {
 
+    val loaderVersion: Int get() = library.loaderVersion
+
     override fun close() {
-        api.destroyInstance.invoke(instance, nullWord<Pointer>())
+        library.destroyInstance.invoke(instance, C_NULL())
     }
 
     /** 两级调用：先问数量，再按数量分配数组填充。 */
     fun extensions(): List<String> {
-        val scope = NativeScope()
-        try {
+        val scope = NativeArena()
+        scope.use { scope ->
             val count = scope.callocBytes<CIntPointer>(4)
-            val noLayerName = nullWord<CCharPointer>()
-            val noProperties = nullWord<VkExtensionProperties>()
+            val noLayerName = C_NULL<CCharPointer>()
+            val noProperties = C_NULL<VkExtensionProperties>()
 
             checkResult(
-                api.enumerateExtensions.invoke(noLayerName, count, noProperties),
+                library.enumerateExtensions.invoke(noLayerName, count, noProperties),
                 "vkEnumerateInstanceExtensionProperties(count)",
             )
             val countValue = count.read()
@@ -47,7 +52,7 @@ class Vulkan internal constructor(
             val array = scope.callocArray<VkExtensionProperties>(countValue)
             count.write(countValue)
             checkResult(
-                api.enumerateExtensions.invoke(noLayerName, count, array),
+                library.enumerateExtensions.invoke(noLayerName, count, array),
                 "vkEnumerateInstanceExtensionProperties(fill)",
             )
 
@@ -58,20 +63,18 @@ class Vulkan internal constructor(
                 index++
             }
             return names
-        } finally {
-            scope.close()
         }
     }
 
     /** 同上，针对 VkLayerProperties。validation layer 是否可用就看这里。 */
     fun layers(): List<String> {
-        val scope = NativeScope()
-        try {
+        val scope = NativeArena()
+        scope.use { scope ->
             val count = scope.callocBytes<CIntPointer>(4)
-            val noProperties = nullWord<VkLayerProperties>()
+            val noProperties = C_NULL<VkLayerProperties>()
 
             checkResult(
-                api.enumerateLayers.invoke(count, noProperties),
+                library.enumerateLayers.invoke(count, noProperties),
                 "vkEnumerateInstanceLayerProperties(count)",
             )
             val countValue = count.read()
@@ -82,7 +85,7 @@ class Vulkan internal constructor(
             val array = scope.callocArray<VkLayerProperties>(countValue)
             count.write(countValue)
             checkResult(
-                api.enumerateLayers.invoke(count, array),
+                library.enumerateLayers.invoke(count, array),
                 "vkEnumerateInstanceLayerProperties(fill)",
             )
 
@@ -93,8 +96,6 @@ class Vulkan internal constructor(
                 index += 1
             }
             return names
-        } finally {
-            scope.close()
         }
     }
 
@@ -105,11 +106,18 @@ class Vulkan internal constructor(
     }
 }
 
-/** instance 生命周期内需要保留的函数指针。 */
-internal class InstanceApi(
-    val destroyInstance: PFN_vkDestroyInstance,
-    val enumerateExtensions: PFN_vkEnumerateInstanceExtensionProperties,
-    val enumerateLayers: PFN_vkEnumerateInstanceLayerProperties,
+/**
+ * 加载 libvulkan 后拿到的函数指针集合。
+ *
+ * [handle] 是 dlopen 返回的库句柄；这里不 dlclose，进程结束时由 OS 回收。
+ */
+internal class VulkanLibrary(
+    val handle: Pointer,
+    val loaderVersion: Int,
+    val createInstance: vkCreateInstance,
+    val destroyInstance: vkDestroyInstance,
+    val enumerateExtensions: vkEnumerateInstanceExtensionProperties,
+    val enumerateLayers: vkEnumerateInstanceLayerProperties,
 )
 
 object VulkanLoader {
@@ -120,22 +128,30 @@ object VulkanLoader {
     fun open(appName: String = "vulkan-by-hand", validation: Boolean = true): Vulkan {
         val library = openLibrary()
 
-        val scope = NativeScope()
-        try {
+        return NativeArena().use { scope ->
             val loaderVersion = queryLoaderVersion(library, scope)
             val createInstance = lookupCreateInstance(library, scope)
             val destroyInstance = lookupDestroyInstance(library, scope)
             val enumerateExtensions = lookupEnumerateExtensions(library, scope)
             val enumerateLayers = lookupEnumerateLayers(library, scope)
 
+            val vulkanLibrary = VulkanLibrary(
+                handle = library,
+                loaderVersion = loaderVersion,
+                createInstance = createInstance,
+                destroyInstance = destroyInstance,
+                enumerateExtensions = enumerateExtensions,
+                enumerateLayers = enumerateLayers,
+            )
+
             val appInfo = scope.callocStruct<VkApplicationInfo>()
             val createInfo = scope.callocStruct<VkInstanceCreateInfo>()
             val instanceOut = scope.callocBytes<WordPointer>(8)
             val layerNames = scope.callocPointerArray(1)
 
-            val noChain = nullWord<Pointer>()
-            val noAllocator = nullWord<Pointer>()
-            val noLayerNames = nullWord<WordPointer>()
+            val noChain = C_NULL<Pointer>()
+            val noAllocator = C_NULL<Pointer>()
+            val noLayerNames = C_NULL<WordPointer>()
 
             val applicationName = scope.string(appName)
             val engineName = scope.string("vulkan-by-hand")
@@ -170,31 +186,26 @@ object VulkanLoader {
             }
 
             val instance = instanceOut.read<Pointer>()
-            return Vulkan(
+            Vulkan(
                 instance = instance,
-                api = InstanceApi(destroyInstance, enumerateExtensions, enumerateLayers),
-                loaderVersion = loaderVersion,
+                library = vulkanLibrary,
                 validationEnabled = validation,
             )
-        } finally {
-            scope.close()
         }
     }
 
     private fun openLibrary(): Pointer {
-        val scope = NativeScope()
-        try {
+        val scope = NativeArena()
+        scope.use { scope ->
             val handle = VkEntryPoints.dlopen(scope.string(LIBRARY).ptr, RTLD_NOW)
             if (handle.isNull) {
                 throw IllegalStateException("dlopen($LIBRARY) failed")
             }
             return handle
-        } finally {
-            scope.close()
         }
     }
 
-    private fun queryLoaderVersion(library: Pointer, scope: NativeScope): Int {
+    private fun queryLoaderVersion(library: Pointer, scope: NativeArena): Int {
         val function = VkEntryPoints.enumerateInstanceVersion(
             library,
             scope.string("vkEnumerateInstanceVersion").ptr,
@@ -207,15 +218,15 @@ object VulkanLoader {
     // dlsym 的返回类型必须是具体的函数指针接口（见 AGENTS §7：不能强转），
     // 所以每个入口保留一个五行的 typed lookup。
 
-    private fun lookupCreateInstance(library: Pointer, scope: NativeScope): PFN_vkCreateInstance =
+    private fun lookupCreateInstance(library: Pointer, scope: NativeArena): vkCreateInstance =
         VkEntryPoints.createInstance(library, scope.string("vkCreateInstance").ptr)
 
-    private fun lookupDestroyInstance(library: Pointer, scope: NativeScope): PFN_vkDestroyInstance =
+    private fun lookupDestroyInstance(library: Pointer, scope: NativeArena): vkDestroyInstance =
         VkEntryPoints.destroyInstance(library, scope.string("vkDestroyInstance").ptr)
 
-    private fun lookupEnumerateExtensions(library: Pointer, scope: NativeScope): PFN_vkEnumerateInstanceExtensionProperties =
+    private fun lookupEnumerateExtensions(library: Pointer, scope: NativeArena): vkEnumerateInstanceExtensionProperties =
         VkEntryPoints.enumerateInstanceExtensionProperties(library, scope.string("vkEnumerateInstanceExtensionProperties").ptr)
 
-    private fun lookupEnumerateLayers(library: Pointer, scope: NativeScope): PFN_vkEnumerateInstanceLayerProperties =
+    private fun lookupEnumerateLayers(library: Pointer, scope: NativeArena): vkEnumerateInstanceLayerProperties =
         VkEntryPoints.enumerateInstanceLayerProperties(library, scope.string("vkEnumerateInstanceLayerProperties").ptr)
 }

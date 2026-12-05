@@ -1,6 +1,7 @@
 package com.sorrime.vulkan.ptr
 
 import org.graalvm.nativeimage.UnmanagedMemory
+import org.graalvm.nativeimage.c.type.CIntPointer
 import org.graalvm.nativeimage.c.type.WordPointer
 import org.graalvm.word.PointerBase
 import org.graalvm.word.UnsignedWord
@@ -16,15 +17,22 @@ import org.graalvm.word.WordFactory
  * native-image 会报 "Expected Object but got Word"。所以这里只保存
  * `rawValue()` 的 long，释放时再用 [WordFactory.pointer] 还原成指针。
  */
-class NativeScope : AutoCloseable {
 
-    private val blocks = ArrayList<Long>()
+
+class NativeArena : AutoCloseable {
+
+    private val allocs = ArrayList<Long>()
     private val strings = ArrayList<CString>()
 
-    /** 分配一个已清零的块，大小由调用方给出（见 [callocStruct]）。 */
+    private companion object {
+        // TODO: 当前只保证 64 位 Linux；32 位平台这里不是 8
+        const val POINTER_BYTES = 8L
+    }
+
+    /** 分配一个已清零的块，大小由调用方给出（见 [com.sorrime.vulkan.ptr.utils.callocStruct]）。 */
     fun <T : PointerBase> calloc(size: UnsignedWord): T {
         val block = UnmanagedMemory.calloc<T>(size)
-        blocks.add(block.rawValue())
+        allocs.add(block.rawValue())
         return block
     }
 
@@ -35,7 +43,13 @@ class NativeScope : AutoCloseable {
     fun <T : PointerBase> callocBytes(size: Long): T = calloc(WordFactory.unsigned(size))
 
     /** `const char* const*` 这类指针数组，每个元素 8 字节。 */
-    fun callocPointerArray(count: Int): WordPointer = callocBytes<WordPointer>(8L * count)
+    fun callocPointerArray(count : Int): WordPointer = callocBytes(POINTER_BYTES * count)
+
+    fun intOut(): CIntPointer =
+        callocBytes(Int.SIZE_BYTES.toLong())
+
+    fun pointerOut(): WordPointer =
+        callocBytes(POINTER_BYTES)
 
     /** 把 Kotlin String 转成 NUL 结尾的 C 字符串，存活到 scope 关闭。 */
     fun string(value: String): CString {
@@ -48,12 +62,7 @@ class NativeScope : AutoCloseable {
         strings.forEach { it.close() }
         strings.clear()
 
-        // 逆序释放，和 C 里手写 free 的顺序一致，便于阅读
-        var index = blocks.size - 1
-        while (index >= 0) {
-            UnmanagedMemory.free(WordFactory.pointer<PointerBase>(blocks[index]))
-            index -= 1
-        }
-        blocks.clear()
+        allocs.forEach { UnmanagedMemory.free(WordFactory.pointer(it)) }
+        allocs.clear()
     }
 }

@@ -1,4 +1,4 @@
-package com.sorrime.vulkan.ptr
+package com.sorrime.vulkan.ptr.utils
 
 import org.graalvm.word.PointerBase
 import org.graalvm.word.WordFactory
@@ -15,4 +15,4 @@ import org.graalvm.word.WordFactory
  * val noName = nullWord<CCharPointer>()
  * ```
  */
-fun <T : PointerBase> nullWord(): T = WordFactory.nullPointer()
+fun <T : PointerBase> C_NULL(): T = WordFactory.nullPointer()

@@ -1,9 +1,9 @@
-package com.sorrime.vulkan
+package com.sorrime.vulkan.structs
 
+import com.sorrime.vulkan.VkDirectives
 import org.graalvm.nativeimage.c.CContext
 import org.graalvm.nativeimage.c.struct.CField
 import org.graalvm.nativeimage.c.struct.CStruct
-import org.graalvm.nativeimage.c.type.CCharPointer
 import org.graalvm.nativeimage.c.type.WordPointer
 import org.graalvm.word.Pointer
 import org.graalvm.word.PointerBase
@@ -13,8 +13,8 @@ import org.graalvm.word.PointerBase
  *
  * 这是典型的 sType/pNext 链头：sType 必须写对，pNext 为 null 表示没有扩展链。
  */
-@CStruct("VkInstanceCreateInfo")
 @CContext(VkDirectives::class)
+@CStruct("VkInstanceCreateInfo")
 interface VkInstanceCreateInfo : PointerBase {
 
     @CField("sType")

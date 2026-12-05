@@ -1,5 +1,6 @@
-package com.sorrime.vulkan.ptr
+package com.sorrime.vulkan.ptr.utils
 
+import com.sorrime.vulkan.ptr.NativeArena
 import org.graalvm.nativeimage.c.struct.SizeOf
 import org.graalvm.word.PointerBase
 import org.graalvm.word.WordFactory
@@ -12,9 +13,10 @@ import org.graalvm.word.WordFactory
  * reified 内联函数：调用点的 `VkApplicationInfo::class.java` 在字节码里
  * 就是一条 `ldc`，能被常量折叠。
  */
-inline fun <reified T : PointerBase> NativeScope.callocStruct(): T =
+
+inline fun <reified T : PointerBase> NativeArena.callocStruct(): T =
     calloc(SizeOf.unsigned(T::class.java))
 
 /** 分配 count 个连续 @CStruct；元素用 `addressOf(i)` 访问。 */
-inline fun <reified T : PointerBase> NativeScope.callocArray(count: Int): T =
+inline fun <reified T : PointerBase> NativeArena.callocArray(count: Int): T =
     calloc(WordFactory.unsigned(SizeOf.get(T::class.java).toLong() * count))
