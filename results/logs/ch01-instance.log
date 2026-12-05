@@ -1,0 +1,21 @@
+loader version: 1.4.363
+validation layer: VK_LAYER_KHRONOS_validation (on)
+instance extensions: 26
+  - VK_KHR_device_group_creation
+  - VK_KHR_display
+  - VK_KHR_external_fence_capabilities
+  - VK_KHR_external_memory_capabilities
+  - VK_KHR_external_semaphore_capabilities
+  - VK_KHR_get_display_properties2
+  - VK_KHR_get_physical_device_properties2
+  - VK_KHR_get_surface_capabilities2
+instance layers: 8
+  - VK_LAYER_VALVE_steam_overlay_64
+  - VK_LAYER_VALVE_steam_overlay_32
+  - VK_LAYER_VALVE_steam_fossilize_64
+  - VK_LAYER_VALVE_steam_fossilize_32
+  - VK_LAYER_MESA_anti_lag
+  - VK_LAYER_MESA_device_select
+  - VK_LAYER_KHRONOS_profiles
+  - VK_LAYER_KHRONOS_validation
+OK

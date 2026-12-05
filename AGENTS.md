@@ -25,39 +25,37 @@
   command buffer + fence + readback PPM。
 - v1 **不做**窗口、swapchain、GLFW、表面创建、输入、3D、纹理、深度、光照。
 - 只保证当前 Linux + Intel Iris Xe 环境；不声明 Windows/macOS 支持。
-- **不做** Gradle 插件，不替换/重构 LWJGL，不做完整 Vulkan 绑定，不做游戏。
+- **不自己写** Gradle 插件；功能性构建插件可以直接安装使用（例如官方
+  `org.graalvm.buildtools.native`，当前 1.1.20）。不替换/重构 LWJGL，
+  不做完整 Vulkan 绑定，不做游戏。
 - **不做**未经用户明确要求的性能优化。优化必须先有 baseline、原始日志和
   用户确认；没有数据的“优化”一律拒绝。
-- 不引入新依赖、不升级工具链、不改版本号，除非用户明确同意。
+- 功能性构建插件可以直接装；除此之外不引入新依赖、不升级工具链、
+  不改版本号，除非用户明确同意。
 - 不复制参考仓库（`ffm-aot-bench`、LWJGL 等）的代码；需要参考时注明来源，
   并自己验证。
 
 ## 3. 模块与目录
 
-保持多模块，core 与教程分开：
+只有两个模块，core 与教程分开：
 
 - `core/`：Vulkan 核心库（引擎），纯 Kotlin。`@CFunction` 的 dlopen/dlsym、
   结构体、函数指针、渲染核心都在这里。
-- `app/`：教程章节入口（Kotlin），每章一个 main，依赖 `core`。
-- `utils/`：通用小工具，保留现状，不往里塞 Vulkan 代码。
+- `book_contents/`：教程章节入口（Kotlin），每章一个 main，依赖 `core`。
+  日常简称 `book`。
 
 ```
-core/src/main/kotlin/    Kotlin：@CFunction 声明、Vulkan 结构体与渲染核心
-core/src/main/resources/ 头文件、shader、manifest 等
-app/src/main/kotlin/     教程章节入口，每章一个 main
-docs/                    教程正文，一章一个文件
-scripts/                 构建/运行/验证脚本
-results/env/             环境探测日志
-results/logs/            每次 Vulkan 运行的原始日志
-results/measurements/    PPM、截图、CSV
-OUTLINE.md               章节计划和验收标准
-README.md                快速开始和当前状态
+core/src/main/kotlin/          Kotlin：@CFunction 声明、Vulkan 结构体与渲染核心
+core/src/main/resources/       头文件、shader、manifest 等
+book_contents/src/main/kotlin/ 教程章节入口，每章一个 main
+docs/                          教程正文，一章一个文件
+scripts/                       构建/运行/验证脚本
+results/env/                   环境探测日志
+results/logs/                  每次 Vulkan 运行的原始日志
+results/measurements/          PPM、截图、CSV
+OUTLINE.md                     章节计划和验收标准
+README.md                      快速开始和当前状态
 ```
-
-- 只有**一棵源码树**，不要每章复制一份 `ch02/`、`ch03/`。
-- 章节快照由用户用 commit/tag 管理；AI 不自行建 tag。
-- `results/` 里的原始日志只追加，不改写、不删除。
-- 不把生成物、`.gradle/`、`build/`、`.idea/` 提交进仓库。
 
 ## 4. 构建与验证
 
@@ -76,7 +74,7 @@ README.md                快速开始和当前状态
 
 ## 5. 教程写作
 
-- 正文中文，代码和术语英文。
+- 正文中文+英文。
 - 每章固定结构：本章能看到什么 → 概念 → 代码 → 验收 → 失败案例/坑。
 - 所有 Vulkan 结构体、句柄、`sType/pNext`、同步都要解释，不能贴代码了事。
 - 引用 Vulkan spec 章节和 GraalVM 文档；不写没有来源的断言。
@@ -106,12 +104,23 @@ README.md                快速开始和当前状态
   （`CCharPointer?`），否则 Kotlin 给 platform type 插
   `checkNotNullExpressionValue(Object, …)`，Word 被当 Object 传。（实测；
   该用法不在 Kotlin 文档承诺里，升级 Kotlin 版本必须回归）
+- Kotlin 对 Java platform type 会插 `Intrinsics.checkNotNull…`，在 native-image
+  下等于把 Word 当 Object 传。core 的 Kotlin 编译已关掉
+  `-Xno-call-assertions -Xno-param-assertions -Xno-receiver-assertions`；
+  新模块要复制这组参数。（25.0.2 + Kotlin 2.4.21 实测）
+- Word 参数不能传 `null` 字面量（`ACONST_NULL` 是 Object）：用
+  `WordFactory.nullPointer()`，并声明成可空类型。（25.0.2 实测）
 - 不能把 `Pointer` 强转成函数指针接口：会生成 `checkcast`，native-image 报
   "Expected Object but got Word"。让 `@CFunction` 的返回类型直接是该函数
   指针接口，或在 `@CStruct` 里声明为该类型的字段。（25.0.2 实测）
 - `@CStruct` 需要真实 C 头文件：native-image 生成 C 代码用 `offsetof` 查
   字段偏移，没有头文件直接编译失败。`@CContext` 的 `getHeaderFiles()` 要给
   头文件名，`getOptions()` 要给 `-I` 路径。（25.0.2 实测）
+- `SizeOf.unsigned(Class)` / `SizeOf.get(Class)` 要求参数是编译期常量：把
+  `Class<T>` 当普通参数传会报 "parameter is not a compile time constant"。
+  用 reified 内联函数在调用点拿到常量（见 `core/.../ptr/Layout.kt`）。
+- Word 类型不能放进 Java 集合（会装箱成 Object）：`NativeScope` 只存
+  `rawValue()` 的 long，释放时用 `WordFactory.pointer` 还原。
 - `@CConstant` 所在的类也要 `@CContext`，否则 native-image 用 builtin
   directives 生成查询代码，宏报 “undeclared”。（25.0.2 实测）
 - 用 `Pointer.readInt(offset, LocationIdentity)` 读 C 输出会触发 build-time
