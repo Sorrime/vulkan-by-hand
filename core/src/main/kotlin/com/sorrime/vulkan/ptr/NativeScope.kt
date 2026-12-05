@@ -52,7 +52,7 @@ class NativeScope : AutoCloseable {
         var index = blocks.size - 1
         while (index >= 0) {
             UnmanagedMemory.free(WordFactory.pointer<PointerBase>(blocks[index]))
-            index--
+            index -= 1
         }
         blocks.clear()
     }
