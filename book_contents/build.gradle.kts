@@ -14,15 +14,14 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.1")
 }
 
-
 graalvmNative {
     binaries {
         named("main") {
-            mainClass.set("com.sorrime.book.HelloVulkanKt")
-            imageName.set("HelloVulkanKt")
+            mainClass.set("com.sorrime.book.Chapter00Kt")
+            imageName.set("Chapter00")
             buildArgs.add("--no-fallback")
         }
-        listOf("chapter01").forEach {
+        listOf("chapter01").forEach { it ->
             register(it) {
                 mainClass.set("com.sorrime.book.${it.replaceFirstChar { it.uppercase() }}Kt")
                 imageName.set(it.replaceFirstChar { it.uppercase() })
@@ -31,3 +30,10 @@ graalvmNative {
         }
     }
 }
+
+// 把 native 相关任务归到 Gradle 工具窗口的独立分组（和 application 一样），
+// 而不是混在 build 组里。只改任务分组，不改产物输出位置。
+tasks.matching { it.name.startsWith("native") || it.name.startsWith("validateNative") }
+    .configureEach {
+        group = "native"
+    }

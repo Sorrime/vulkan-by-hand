@@ -1,6 +1,5 @@
-package com.sorrime.vulkan.ptr.utils
+package com.sorrime.vulkan.ptr
 
-import com.sorrime.vulkan.ptr.NativeArena
 import org.graalvm.nativeimage.c.struct.SizeOf
 import org.graalvm.word.PointerBase
 import org.graalvm.word.WordFactory

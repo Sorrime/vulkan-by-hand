@@ -29,7 +29,7 @@ class NativeArena : AutoCloseable {
         const val POINTER_BYTES = 8L
     }
 
-    /** 分配一个已清零的块，大小由调用方给出（见 [com.sorrime.vulkan.ptr.utils.callocStruct]）。 */
+    /** 分配一个已清零的块，大小由调用方给出（见 [callocStruct]）。 */
     fun <T : PointerBase> calloc(size: UnsignedWord): T {
         val block = UnmanagedMemory.calloc<T>(size)
         allocs.add(block.rawValue())
@@ -43,7 +43,8 @@ class NativeArena : AutoCloseable {
     fun <T : PointerBase> callocBytes(size: Long): T = calloc(WordFactory.unsigned(size))
 
     /** `const char* const*` 这类指针数组，每个元素 8 字节。 */
-    fun callocPointerArray(count : Int): WordPointer = callocBytes(POINTER_BYTES * count)
+    fun callocPointerArray(count : Int): WordPointer =
+        callocBytes(POINTER_BYTES * count)
 
     fun intOut(): CIntPointer =
         callocBytes(Int.SIZE_BYTES.toLong())
