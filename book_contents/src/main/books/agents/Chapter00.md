@@ -415,7 +415,7 @@ val n = count.read()   // CIntPointer.read()，不要用 Pointer.readInt
 
 ### 3.5 `SizeOf` 与 reified：为什么不能直接传 `Class`
 
-看 [Layout.kt](../../../../../core/src/main/kotlin/com/sorrime/vulkan/ptr/NativeAlloc.kt)：
+看 [Layout.kt](../../../../../core/src/main/kotlin/com/sorrime/vulkan/memory/NativeAlloc.kt)：
 
 ```kotlin
 inline fun <reified T : PointerBase> NativeScope.callocStruct(): T =
@@ -591,9 +591,9 @@ Vulkan：
 - `structs`
 - `structs`
 - `core/src/main/kotlin/com/sorrime/vulkan/VkConstants.kt`
-- `../../../../../core/src/main/kotlin/com/sorrime/vulkan/ptr/NativeArena.kt`
-- `../../../../../core/src/main/kotlin/com/sorrime/vulkan/ptr/NativeAlloc.kt`
-- `core/src/main/kotlin/com/sorrime/vulkan/ptr/CString.kt`
+- `memory`
+- `memory`
+- `../../../../../core/src/main/kotlin/com/sorrime/vulkan/utils/NativeString.kt`
 - `results/logs/ch01-instance-v0-pointer.log`
 
 ---

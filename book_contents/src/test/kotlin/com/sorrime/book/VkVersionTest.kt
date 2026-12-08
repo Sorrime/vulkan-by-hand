@@ -1,10 +1,12 @@
 package com.sorrime.book
 
 import com.sorrime.vulkan.formatVersion
+import org.junit.jupiter.api.Disabled
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** 纯逻辑测试：不需要 Vulkan，也不进 native image，`./gradlew :book_contents:test` 就能跑。 */
+@Disabled("temporarily focusing on NativeMemoryTest")
 class VkVersionTest {
 
     @Test

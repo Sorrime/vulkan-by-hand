@@ -9,5 +9,7 @@ import org.graalvm.nativeimage.c.CContext
  * 所以每个带 @CFunction / @CStruct / @CConstant 的类都必须挂上 @CContext。
  */
 class VkDirectives : CContext.Directives {
-    override fun getHeaderFiles(): List<String> = listOf("<vulkan/vulkan.h>")
+    override fun getHeaderFiles(): List<String> = listOf(
+        "<vulkan/vulkan.h>"
+    )
 }

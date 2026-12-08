@@ -1,4 +1,4 @@
-package com.sorrime.vulkan.ptr
+package com.sorrime.vulkan.memory
 
 import org.graalvm.word.PointerBase
 import org.graalvm.word.WordFactory

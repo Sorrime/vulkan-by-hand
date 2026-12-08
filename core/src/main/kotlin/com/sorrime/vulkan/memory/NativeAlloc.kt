@@ -1,4 +1,4 @@
-package com.sorrime.vulkan.ptr
+package com.sorrime.vulkan.memory
 
 import org.graalvm.nativeimage.c.struct.SizeOf
 import org.graalvm.word.PointerBase

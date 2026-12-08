@@ -1,7 +1,9 @@
-package com.sorrime.vulkan.ptr
+package com.sorrime.vulkan.memory
 
+import com.sorrime.vulkan.types.NativePointerArray
+import com.sorrime.vulkan.types.NativeString
 import org.graalvm.nativeimage.UnmanagedMemory
-import org.graalvm.nativeimage.c.type.CIntPointer
+import org.graalvm.nativeimage.c.type.CTypeConversion
 import org.graalvm.nativeimage.c.type.WordPointer
 import org.graalvm.word.PointerBase
 import org.graalvm.word.UnsignedWord
@@ -22,12 +24,7 @@ import org.graalvm.word.WordFactory
 class NativeArena : AutoCloseable {
 
     private val allocs = ArrayList<Long>()
-    private val strings = ArrayList<CString>()
-
-    private companion object {
-        // TODO: 当前只保证 64 位 Linux；32 位平台这里不是 8
-        const val POINTER_BYTES = 8L
-    }
+    private val strings = ArrayList<NativeString>()
 
     /** 分配一个已清零的块，大小由调用方给出（见 [callocStruct]）。 */
     fun <T : PointerBase> calloc(size: UnsignedWord): T {
@@ -42,25 +39,30 @@ class NativeArena : AutoCloseable {
      */
     fun <T : PointerBase> callocBytes(size: Long): T = calloc(WordFactory.unsigned(size))
 
-    /** `const char* const*` 这类指针数组，每个元素 8 字节。 */
-    fun callocPointerArray(count : Int): WordPointer =
-        callocBytes(POINTER_BYTES * count)
-
-    fun intOut(): CIntPointer =
-        callocBytes(Int.SIZE_BYTES.toLong())
-
-    fun pointerOut(): WordPointer =
-        callocBytes(POINTER_BYTES)
-
-    /** 把 Kotlin String 转成 NUL 结尾的 C 字符串，存活到 scope 关闭。 */
-    fun string(value: String): CString {
-        val cString = CString.of(value)
-        strings.add(cString)
-        return cString
+    /** 分配 arena 持有的 C 字符串；[value] 在 arena.close() 前有效。 */
+    fun allocString(value: String): NativeString {
+        val nativeString = NativeString(CTypeConversion.toCString(value))
+        strings.add(nativeString)
+        return nativeString
     }
 
+    /** 分配 [count] 个指针槽；内存归 arena 所有，槽初始为 NULL。 */
+    fun allocPointerArray(count: Int): NativePointerArray {
+        require(count >= 0) { "count must be >= 0" }
+
+        if (count == 0) {
+            return NativePointerArray(C_NULL(), 0)
+        }
+
+        val pointer = callocBytes<WordPointer>(
+            NativeSize.getPointerBytes().toLong() * count
+        )
+        return NativePointerArray(pointer, count)
+    }
+
+
     override fun close() {
-        strings.forEach { it.close() }
+        strings.forEach { it.release() }
         strings.clear()
 
         allocs.forEach { UnmanagedMemory.free(WordFactory.pointer(it)) }
