@@ -1,14 +1,26 @@
 package com.sorrime.vulkan
 
 /**
- * 解码 `VK_VERSION_MAJOR/MINOR/PATCH` 打包出来的 32 位版本号。
- *
- * Vulkan 的版本号是 `major << 22 | minor << 12 | patch`，
- * 例如 `0x40416b` 对应 1.4.363。
+ * Vulkan 版本号编码（vkspec「Version Numbers」）：
+ * major 占 22..31，minor 占 12..21，patch 占 0..11。
  */
-fun formatVersion(version: Int): String {
-    val major = version ushr 22
-    val minor = (version ushr 12) and 0x3ff
-    val patch = version and 0xfff
-    return "$major.$minor.$patch"
-}
+private const val MAJOR_SHIFT = 22
+private const val MINOR_SHIFT = 12
+private const val PATCH_MASK = 0xfff
+
+/** 对应 VK_VERSION_MAJOR。 */
+fun versionMajor(version: Int): Int = version ushr MAJOR_SHIFT
+
+/** 对应 VK_VERSION_MINOR。 */
+fun versionMinor(version: Int): Int = (version ushr MINOR_SHIFT) and 0x3ff
+
+/** 对应 VK_VERSION_PATCH。 */
+fun versionPatch(version: Int): Int = version and PATCH_MASK
+
+/** 对应 VK_MAKE_VERSION。 */
+fun makeVersion(major: Int, minor: Int, patch: Int): Int =
+    (major shl MAJOR_SHIFT) or (minor shl MINOR_SHIFT) or (patch and PATCH_MASK)
+
+/** 显示用："1.4.363" */
+fun formatVersion(version: Int): String =
+    "${versionMajor(version)}.${versionMinor(version)}.${versionPatch(version)}"

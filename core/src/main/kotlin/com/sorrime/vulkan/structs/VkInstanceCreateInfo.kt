@@ -24,7 +24,7 @@ interface VkInstanceCreateInfo : PointerBase {
     fun sType(value: Int)
 
     @CField("pNext")
-    fun pNext(): Pointer?
+    fun pNext(): Pointer
 
     @CField("pNext")
     fun pNext(value: Pointer?)
@@ -36,7 +36,7 @@ interface VkInstanceCreateInfo : PointerBase {
     fun flags(value: Int)
 
     @CField("pApplicationInfo")
-    fun applicationInfo(): VkApplicationInfo?
+    fun applicationInfo(): VkApplicationInfo
 
     @CField("pApplicationInfo")
     fun applicationInfo(value: VkApplicationInfo?)
@@ -48,7 +48,7 @@ interface VkInstanceCreateInfo : PointerBase {
     fun enabledLayerCount(value: Int)
 
     @CField("ppEnabledLayerNames")
-    fun enabledLayerNames(): WordPointer?
+    fun enabledLayerNames(): WordPointer
 
     @CField("ppEnabledLayerNames")
     fun enabledLayerNames(value: WordPointer?)
@@ -60,7 +60,7 @@ interface VkInstanceCreateInfo : PointerBase {
     fun enabledExtensionCount(value: Int)
 
     @CField("ppEnabledExtensionNames")
-    fun enabledExtensionNames(): WordPointer?
+    fun enabledExtensionNames(): WordPointer
 
     @CField("ppEnabledExtensionNames")
     fun enabledExtensionNames(value: WordPointer?)

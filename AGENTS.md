@@ -23,8 +23,8 @@
   `dlopen`/`dlsym` + `vkGetInstanceProcAddr`/`vkGetDeviceProcAddr`。
 - **禁止** LWJGL、FFM、JNI shim、vulkan4j、任何第三方 Vulkan 绑定。
 - core 全部用 Kotlin：`@CFunction` 用 Kotlin `external fun`（object 内必须
-  `@JvmStatic`，Word 参数声明成可空），`@CStruct` 和函数指针接口也用 Kotlin
-  接口。不建 `core/src/main/java/`。
+  `@JvmStatic`），`@CStruct` 和函数指针接口也用 Kotlin 接口。Word 类型一律
+  非空，NULL 用 `C_NULL<T>()`。不建 `core/src/main/java/`。
 - v1 只做 **headless**：离屏 image + render pass + framebuffer + pipeline +
   command buffer + fence + readback PPM。
 - v1 **不做**窗口、swapchain、GLFW、表面创建、输入、3D、纹理、深度、光照。
@@ -102,18 +102,23 @@ README.md                      快速开始和当前状态
 
 - Kotlin 的 `external fun` 在 JVM 上会生成 `ACC_NATIVE`，可以直接写
   `@CFunction`：25.0.2 + Kotlin 2.4.21 实测纯 Kotlin 跑通
-  `dlopen`/`dlsym`/`@CStruct`/`@InvokeCFunctionPointer`。两个硬性写法：
-  native 方法必须 `@JvmStatic`（object 内）或顶层函数，实例 native 会报
-  "Expected Object but got Word"；Word 参数必须声明成可空
-  （`CCharPointer?`），否则 Kotlin 给 platform type 插
-  `checkNotNullExpressionValue(Object, …)`，Word 被当 Object 传。（实测；
-  该用法不在 Kotlin 文档承诺里，升级 Kotlin 版本必须回归）
+  `dlopen`/`dlsym`/`@CStruct`/`@InvokeCFunctionPointer`。硬性写法：native
+  方法必须 `@JvmStatic`（object 内）或顶层函数，实例 native 会报
+  "Expected Object but got Word"。（实测；该用法不在 Kotlin 文档承诺里，
+  升级 Kotlin 版本必须回归）
 - Kotlin 对 Java platform type 会插 `Intrinsics.checkNotNull…`，在 native-image
   下等于把 Word 当 Object 传。core 的 Kotlin 编译已关掉
   `-Xno-call-assertions -Xno-param-assertions -Xno-receiver-assertions`；
   新模块要复制这组参数。（25.0.2 + Kotlin 2.4.21 实测）
-- Word 参数不能传 `null` 字面量（`ACONST_NULL` 是 Object）：用
-  `WordFactory.nullPointer()`，并声明成可空类型。（25.0.2 实测）
+- Word 类型（`Pointer`/`CCharPointer`/`WordPointer`/`@CStruct` 接口/PFN 接口）
+  **一律声明成非空**。2026-12 修正：旧规则“Word 参数必须可空”在关掉
+  Intrinsics 断言后已不成立；而且可空类型会逼你用 `!!`/`?.`，反而生成
+  Object 检查。
+- C 的 NULL 用 `C_NULL<T>()`（或 `WordFactory.nullPointer()`），不要传
+  Kotlin 的 `null` 字面量。判断空指针用 `.isNull`，打印地址用
+  `.rawValue()`；**不要**把 Word 拼进字符串、放进集合，或对它用
+  `!!`/`?.`/`== null`——这些都会把 Word 变成 Object，报
+  "Expected Object but got Word"。（25.0.2 实测）
 - 不能把 `Pointer` 强转成函数指针接口：会生成 `checkcast`，native-image 报
   "Expected Object but got Word"。让 `@CFunction` 的返回类型直接是该函数
   指针接口，或在 `@CStruct` 里声明为该类型的字段。（25.0.2 实测）
@@ -122,8 +127,8 @@ README.md                      快速开始和当前状态
   头文件名，`getOptions()` 要给 `-I` 路径。（25.0.2 实测）
 - `SizeOf.unsigned(Class)` / `SizeOf.get(Class)` 要求参数是编译期常量：把
   `Class<T>` 当普通参数传会报 "parameter is not a compile time constant"。
-  用 reified 内联函数在调用点拿到常量（见 `core/.../ptr/Layout.kt`）。
-- Word 类型不能放进 Java 集合（会装箱成 Object）：`NativeScope` 只存
+  用 reified 内联函数在调用点拿到常量（见 `core/.../memory/NativeAlloc.kt`）。
+- Word 类型不能放进 Java 集合（会装箱成 Object）：`NativeArena` 只存
   `rawValue()` 的 long，释放时用 `WordFactory.pointer` 还原。
 - `@CConstant` 所在的类也要 `@CContext`，否则 native-image 用 builtin
   directives 生成查询代码，宏报 “undeclared”。（25.0.2 实测）
