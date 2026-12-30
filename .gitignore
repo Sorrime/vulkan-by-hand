@@ -42,7 +42,10 @@ bin/
 .DS_Store
 # AI / 工具产物
 .tmp/
+plans/
 .dsh/
 
 # DSH 会话投放目录
 .dsh-drop/
+
+

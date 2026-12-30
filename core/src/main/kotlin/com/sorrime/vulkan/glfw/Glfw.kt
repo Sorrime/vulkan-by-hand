@@ -4,6 +4,7 @@ import com.sorrime.vulkan.DlConstants
 import com.sorrime.vulkan.memory.C_NULL
 import com.sorrime.vulkan.memory.NativeArena
 import org.graalvm.nativeimage.c.type.CCharPointer
+import org.graalvm.nativeimage.c.type.CTypeConversion
 import org.graalvm.word.Pointer
 
 /**
@@ -44,6 +45,29 @@ object Glfw {
         monitor: Pointer,
         share: Pointer,
     ): Pointer = ensureLoaded().glfwCreateWindow(width, height, title, monitor, share)
+
+    /**
+     * 窗口标题的 Kotlin String 重载。
+     *
+     * 临时 C 字符串只覆盖 glfwCreateWindow 调用；GLFW 会复制标题内容，
+     * 所以调用返回后可以关闭 holder。不要把这个方案误用到不会复制输入的 C API。
+     */
+    fun glfwCreateWindow(
+        width: Int,
+        height: Int,
+        title: String,
+        monitor: Pointer,
+        share: Pointer,
+    ): Pointer {
+        val holder = CTypeConversion.toCString(title)
+        return holder.use { holder ->
+            glfwCreateWindow(width, height, holder.get(), monitor, share)
+        }
+    }
+
+    /** 窗口模式创建：monitor/share 传 C_NULL，等价于网站里的 nullptr。 */
+    fun glfwCreateWindow(width: Int, height: Int, title: String): Pointer =
+        glfwCreateWindow(width, height, title, C_NULL(), C_NULL())
 
     fun glfwWindowShouldClose(window: Pointer): Int = ensureLoaded().glfwWindowShouldClose(window)
 

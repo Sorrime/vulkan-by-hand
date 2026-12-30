@@ -3,10 +3,9 @@ package com.sorrime.book
 import com.sorrime.vulkan.GlfwConstants
 import com.sorrime.vulkan.glfw.Glfw
 import com.sorrime.vulkan.memory.C_NULL
-import com.sorrime.vulkan.memory.NativeArena
 import org.graalvm.word.Pointer
 
-class HelloTriangleApplication(private val arena: NativeArena) {
+class HelloTriangleApplication {
     private var window : Pointer = C_NULL()
 
     fun run() {
@@ -22,7 +21,7 @@ class HelloTriangleApplication(private val arena: NativeArena) {
         Glfw.glfwWindowHint(GlfwConstants.clientApi(), GlfwConstants.noApi())
         Glfw.glfwWindowHint(GlfwConstants.resizable(), GlfwConstants.falseValue())
 
-        window = Glfw.glfwCreateWindow(800, 600, arena.allocString("Vulkan").pointer, C_NULL(), C_NULL())
+        window = Glfw.glfwCreateWindow(800, 600, "Vulkan")
         check(!window.isNull) { "glfwCreateWindow failed" }
     }
 
@@ -43,12 +42,8 @@ class HelloTriangleApplication(private val arena: NativeArena) {
 }
 
 fun main() {
-    val arena = NativeArena()
-
     try {
-        arena.use {
-            HelloTriangleApplication(it).run()
-        }
+        HelloTriangleApplication().run()
     } catch (e: Exception) {
         e.printStackTrace()
     }
