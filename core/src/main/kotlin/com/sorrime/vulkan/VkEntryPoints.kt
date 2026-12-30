@@ -50,7 +50,7 @@ interface vkEnumerateInstanceVersion : CFunctionPointer {
  */
 @CContext(VkDirectives::class)
 object VkEntryPoints {
-
+    //TODO 为什么要设计入口函数,dlopen好像重复了
     @JvmStatic
     @CFunction("dlopen")
     external fun dlopen(file: CCharPointer?, flags: Int): Pointer

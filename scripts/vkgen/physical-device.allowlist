@@ -1,0 +1,12 @@
+# Allowlist for the "Physical devices and queue families" chapter.
+# Only these roots and the types reachable from them are generated.
+#
+# Kind: command | struct | enums
+
+command vkEnumeratePhysicalDevices
+command vkGetPhysicalDeviceProperties
+command vkGetPhysicalDeviceQueueFamilyProperties
+
+# Constants used when printing / checking the generated structs.
+enums VkPhysicalDeviceType
+enums VkQueueFlagBits

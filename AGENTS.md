@@ -25,9 +25,6 @@
 - core 全部用 Kotlin：`@CFunction` 用 Kotlin `external fun`（object 内必须
   `@JvmStatic`），`@CStruct` 和函数指针接口也用 Kotlin 接口。Word 类型一律
   非空，NULL 用 `C_NULL<T>()`。不建 `core/src/main/java/`。
-- v1 只做 **headless**：离屏 image + render pass + framebuffer + pipeline +
-  command buffer + fence + readback PPM。
-- v1 **不做**窗口、swapchain、GLFW、表面创建、输入、3D、纹理、深度、光照。
 - 只保证当前 Linux + Intel Iris Xe 环境；不声明 Windows/macOS 支持。
 - **不自己写** Gradle 插件；功能性构建插件可以直接安装使用（例如官方
   `org.graalvm.buildtools.native`，当前 1.1.20）。不替换/重构 LWJGL，

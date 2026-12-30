@@ -1,14 +1,19 @@
-package com.sorrime.book
+package com.sorrime.book.triangle
 
 import com.sorrime.vulkan.DlConstants
 import com.sorrime.vulkan.VkConstants
 import com.sorrime.vulkan.VkEntryPoints
 import com.sorrime.vulkan.memory.C_NULL
 import com.sorrime.vulkan.memory.NativeArena
+import com.sorrime.vulkan.memory.callocArray
 import com.sorrime.vulkan.memory.callocStruct
 import com.sorrime.vulkan.structs.VkApplicationInfo
+import com.sorrime.vulkan.structs.VkExtensionProperties
 import com.sorrime.vulkan.structs.VkInstanceCreateInfo
+import com.sorrime.vulkan.types.allocInt
 import com.sorrime.vulkan.types.allocPointer
+import org.graalvm.nativeimage.c.type.CCharPointer
+import org.graalvm.nativeimage.c.type.CTypeConversion
 
 fun main() {
     println("Hello Chapter 01!\n")
@@ -67,26 +72,26 @@ class Chapter01 {
             val instance = instanceOut.value
             println("VkInstance = 0x" + instance.rawValue().toString(16))
 
-//            val enumerateExtensions = VkEntryPoints.enumerateInstanceExtensionProperties(
-//                lib,
-//                arena.allocString("vkEnumerateInstanceExtensionProperties").pointer,
-//            )
-//
-//            val extensionCount = arena.allocInt()
-//            val noLayerName = C_NULL<CCharPointer>()
-//            val noProperties = C_NULL<VkExtensionProperties>()
-//
-//            check(enumerateExtensions.invoke(noLayerName, extensionCount.pointer, noProperties) == VkConstants.vkSuccess())
-//            val total = extensionCount.value
-//
-//            val extensions = arena.callocArray<VkExtensionProperties>(total)
-//            extensionCount.value = total
-//            check(enumerateExtensions.invoke(noLayerName, extensionCount.pointer, extensions) == VkConstants.vkSuccess())
-//
-//            println("instance extensions: $total")
-//            for (index in 0 until total) {
-//                println("  - " + CTypeConversion.toJavaString(extensions.addressOf(index).extensionName()))
-//            }
+            val enumerateExtensions = VkEntryPoints.enumerateInstanceExtensionProperties(
+                lib,
+                arena.allocString("vkEnumerateInstanceExtensionProperties").pointer,
+            )
+
+            val extensionCount = arena.allocInt()
+            val noLayerName = C_NULL<CCharPointer>()
+            val noProperties = C_NULL<VkExtensionProperties>()
+
+            check(enumerateExtensions.invoke(noLayerName, extensionCount.pointer, noProperties) == VkConstants.vkSuccess())
+            val total = extensionCount.value
+
+            val extensions = arena.callocArray<VkExtensionProperties>(total)
+            extensionCount.value = total
+            check(enumerateExtensions.invoke(noLayerName, extensionCount.pointer, extensions) == VkConstants.vkSuccess())
+
+            println("instance extensions: $total")
+            for (index in 0 until total) {
+                println("  - " + CTypeConversion.toJavaString(extensions.addressOf(index).extensionName()))
+            }
 
             val destroyInstance = VkEntryPoints.destroyInstance(
                 lib,

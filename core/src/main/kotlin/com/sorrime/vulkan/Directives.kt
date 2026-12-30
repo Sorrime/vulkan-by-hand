@@ -23,3 +23,22 @@ object DlConstants {
     @CConstant("RTLD_NOW")
     external fun rtldNow(): Int
 }
+
+class GlfwDirectives : CContext.Directives {
+    override fun getHeaderFiles(): List<String> = listOf("<GLFW/glfw3.h>")
+}
+
+@CContext(GlfwDirectives::class)
+object GlfwConstants {
+    @JvmStatic @CConstant("GLFW_CLIENT_API")
+    external fun clientApi(): Int
+
+    @JvmStatic @CConstant("GLFW_NO_API")
+    external fun noApi(): Int
+
+    @JvmStatic @CConstant("GLFW_RESIZABLE")
+    external fun resizable(): Int
+
+    @JvmStatic @CConstant("GLFW_FALSE")
+    external fun falseValue(): Int
+}

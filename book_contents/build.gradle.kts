@@ -17,8 +17,8 @@ dependencies {
 graalvmNative {
     binaries {
         named("main") {
-            mainClass.set("com.sorrime.book.Chapter00Kt")
-            imageName.set("Chapter00")
+            mainClass.set("com.sorrime.book.CH00BaseCodeKt")
+            imageName.set("BaseCode")
             buildArgs.add("--no-fallback")
         }
         listOf("chapter01").forEach { it ->
